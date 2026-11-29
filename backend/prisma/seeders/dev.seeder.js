@@ -85,20 +85,18 @@ export async function runDevSeed(prisma,{ estadosAlerta, etiquetasValiosas, etiq
         }
     }
 
-    const clave = "123456";
-
     console.log('\t- Creando encargados');
-    const rutEncargados = ['20000000', '20000001', '20000002']; // sin código verificador
+    const datosEncargados = [{rut: "200000005",clave:"clave123456",idEstado: 1},{rut: "11111112K",clave:"clave123456",idEstado: 1},{rut: "218048900",clave:"123456",idEstado: 1},{rut: "217213711",clave:"123456",idEstado: 3}];
     const encargados = await Promise.all(
-        rutEncargados.map((rut) =>
+        datosEncargados.map((e) =>
         prisma.encargadoOficina.create({
             data: {
-            rut: rut.concat(rutjs.getCheckDigit(rut)),
+            rut: e.rut,
             correoContacto: faker.internet.email().toLowerCase(),
             nombre: faker.person.fullName(),
-            clave: hashSync(clave,BCRYPT_SALT_ROUNDS),
+            clave: hashSync(e.clave,BCRYPT_SALT_ROUNDS),
             idOficina: faker.helpers.arrayElement(oficinas).id,
-            idEstado: 1
+            idEstado: e.idEstado
             }
         })
         )
