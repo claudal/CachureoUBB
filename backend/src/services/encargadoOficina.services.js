@@ -141,7 +141,7 @@ export async function cambiarEstado(rut, idEstado){
 }
 
 /**
- * Elimina al encargado solo si no tiene entregas ni tratamientos de caducidad asociados.
+ * Elimina al encargado solo si no tiene entregas
  * En caso contrario lanza un 409 informando el motivo del rechazo.
  *
  * @param {string} rut
@@ -151,19 +151,10 @@ export async function eliminar(rut){
     if(!encargado)
         throw errorHttp("El encargado no fue encontrado", 404);
 
-    const [cantidadEntregas, cantidadTratamientos] = await Promise.all([
-        prisma.entrega.count({ where: { rutEncargado: rut } }),
-        prisma.tratamientoCaducidad.count({ where: { rutEncargado: rut } })
-    ]);
+    const cantidadEntregas = await prisma.entrega.count({ where: { rutEncargado: rut } });
     if(cantidadEntregas > 0){
         throw errorHttp(
             `No se puede eliminar al encargado porque tiene ${cantidadEntregas} ${cantidadEntregas === 1 ? "entrega asociada" : "entregas asociadas"}. Puede deshabilitarlo para que no inicie sesión`,
-            409
-        );
-    }
-    if(cantidadTratamientos > 0){
-        throw errorHttp(
-            `No se puede eliminar al encargado porque tiene ${cantidadTratamientos} ${cantidadTratamientos === 1 ? "tratamiento de caducidad asociado" : "tratamientos de caducidad asociados"}. Puede deshabilitarlo para que no inicie sesión`,
             409
         );
     }
