@@ -38,6 +38,7 @@ Proyecto desarrollado para la asignatura de Ingeniería de Software de Ingenier�
 - Zod
 - Nodemailer
 - Rut.js
+- Node-cron
 
 ### Frontend
 
@@ -171,17 +172,9 @@ CachureoUBB/
 │   ├── src/
 │   │   ├── config/                          # Configuraciones del programa (Cliente Prisma, carga de imágenes, envío de correos, etc.)
 │   │   ├── controllers/                     # Controladores de los endpoints (alertas, entregas, objetos, autenticación, etc.)
+│   │   ├── jobs/                            # Rutinas de ejecución cíclica temporizadas
 │   │   ├── middlewares/                     # Ejecuciones previas compartidas entre varios endpoints (autenticación, verificación de valores, etc.)
 │   │   ├── routes/                          # Rutas de los endpoints
-│   │   │   ├── administrador.routes.js      # Endpoint de administradores (/administrador)
-│   │   │   ├── alertaBusqueda.routes.js     # Endpoint de alertas de búsqueda (/alertasBusqueda)
-│   │   │   ├── autenticacion.routes.js      # Endpoint de autenticación y manejo de sesión (/autenticacion)
-│   │   │   ├── campus.routes.js             # Endpoint de los campus de la universidad (/campus)
-│   │   │   ├── encargadoOficina.routes.js   # Endpoint de los encargados de oficinas de objetos perdidos (/encargadoOficina)
-│   │   │   ├── entrega.routes.js            # Endpoint del historial de entregas (/entrega)
-│   │   │   ├── etiquetaObjeto.routes.js     # Endpoint de etiquetas de objetos (/etiquetaObjeto)
-│   │   │   ├── index.routes.js              # Enrutador principal (/api)
-│   │   │   └── objetoPerdido.routes.js      # Endpoint de objetos perdidos (/objetoPerdido)
 │   │   ├── schemas/                         # Esquemas Zod del backend
 │   │   ├── services/                        # Lógica de negocio, consultas con Prisma y envío de correos
 │   │   ├── templates/                       # Plantillas HTML para los correos automatizados
@@ -215,8 +208,6 @@ CachureoUBB/
 └── README.md
 ```
 
----
-
 ## Endpoints de la API (`/api`)
 
 ### Administración (`/api/administrador`)
@@ -224,7 +215,6 @@ CachureoUBB/
 | Método | Endpoint | Acceso | Descripción |
 |----------|----------|----------|----------|
 | `GET` | `/api/administrador/contacto` | Público | Obtener la información de contacto de la administración (correo electrónico administrador). |
-| `GET` | `/api/administrador/alertasCerradas` | Administrador | Obtener el historial de alertas de búsqueda cerradas por sus creadores, incluyendo el motivo de cierre. |
 
 ---
 
@@ -238,8 +228,9 @@ CachureoUBB/
 | `GET` | `/api/alertasBusqueda` | Encargado | Listar alertas de búsqueda según los filtros especificados. |
 | `GET` | `/api/alertasBusqueda/avisosCierre` | Encargado | Obtener las notificaciones de solicitudes de cierre pendientes de revisión. |
 | `GET` | `/api/alertasBusqueda/:id` | Público | Obtener el detalle de una alerta de búsqueda activa. |
-| `PUT` | `/api/alertasBusqueda/:id` | Público | Actualizar la información de una alerta de búsqueda existente. |
+| `PUT` | `/api/alertasBusqueda/:id` | Público | Actualizar la información de una alerta de búsqueda existente, incluyendo fotografías. |
 | `DELETE` | `/api/alertasBusqueda/:id` | Público | Solicitar el cierre de una alerta de búsqueda indicando el motivo correspondiente. |
+| `POST` | `/api/alertasBusqueda/:id/reapertura` | Público | Reabrir una alerta de búsqueda que no haya sido cerrada definitivamente. |
 
 #### Marcadores
 
@@ -265,13 +256,18 @@ CachureoUBB/
 | Método | Endpoint | Acceso | Descripción |
 |----------|----------|----------|----------|
 | `POST` | `/api/alertasBusqueda/:id/solicitudesDetalles` | Encargado | Solicitar información adicional sobre una alerta de búsqueda. |
-| `GET` | `/api/alertasBusqueda/:id/solicitudesDetalles/novedad` | Público | Consultar si existen novedades relacionadas con solicitudes de detalles de la alerta. |
 
 #### Reuniones
 
 | Método | Endpoint | Acceso | Descripción |
 |----------|----------|----------|----------|
-| `POST` | `/api/alertasBusqueda/:id/reuniones` | Encargado | Registrar una reunión asociada a una alerta de búsqueda. |
+| `POST` | `/api/alertasBusqueda/:id/reuniones` | Autenticado | Registrar una reunión asociada a una alerta de búsqueda. |
+
+#### Novedades
+
+| Método | Endpoint | Acceso | Descripción |
+|----------|----------|----------|----------|
+| `GET` | `/api/alertasBusqueda/:id/novedades` | Público | Consultar las novedades asociadas a una alerta de búsqueda. |
 
 ---
 
@@ -292,6 +288,9 @@ CachureoUBB/
 |----------|----------|----------|----------|
 | `GET` | `/api/campus` | Público | Obtener la lista de campus disponibles. |
 | `GET` | `/api/campus/:id/oficinas` | Administrador | Obtener las oficinas asociadas a un campus específico. |
+| `POST` | `/api/campus` | Administrador | Crear un nuevo campus. |
+| `PUT` | `/api/campus/:id` | Administrador | Actualizar la información de un campus existente. |
+| `DELETE` | `/api/campus/:id` | Administrador | Eliminar un campus. |
 
 ---
 
@@ -301,8 +300,12 @@ CachureoUBB/
 |----------|----------|----------|----------|
 | `GET` | `/api/encargadoOficina` | Administrador | Listar encargados de oficina aplicando filtros de búsqueda. |
 | `POST` | `/api/encargadoOficina` | Administrador | Crear un nuevo encargado de oficina. |
+| `PUT` | `/api/encargadoOficina/:rut` | Administrador | Actualizar la información de un encargado de oficina existente. |
+| `PATCH` | `/api/encargadoOficina/:rut/estado` | Administrador | Cambiar el estado de un encargado de oficina. |
+| `DELETE` | `/api/encargadoOficina/:rut` | Administrador | Eliminar un encargado de oficina. |
 | `POST` | `/api/encargadoOficina/:rut/reenviarCorreoCreacion` | Administrador | Reenviar el correo de creación de cuenta a un encargado. |
 | `POST` | `/api/encargadoOficina/:rut/enviarCorreoRestablecimientoClave` | Público | Enviar un correo para restablecimiento de contraseña a un encargado. |
+| `GET` | `/api/encargadoOficina/novedades` | Encargado | Obtener las novedades del encargado de oficina autenticado. |
 
 ---
 
@@ -324,7 +327,7 @@ CachureoUBB/
 | `GET` | `/api/objetoPerdido/publico` | Público | Consultar los objetos perdidos disponibles para visualización pública. |
 | `GET` | `/api/objetoPerdido/oficina` | Encargado | Obtener los objetos perdidos registrados en la oficina del usuario autenticado. |
 | `GET` | `/api/objetoPerdido/:id` | Encargado | Obtener el detalle de un objeto perdido específico. |
-| `PUT` | `/api/objetoPerdido/:id` | Encargado | Actualizar la información de un objeto perdido. |
+| `PUT` | `/api/objetoPerdido/:id` | Encargado | Actualizar la información de un objeto perdido, incluyendo fotografías. |
 | `DELETE` | `/api/objetoPerdido/:id` | Encargado | Eliminar un registro de objeto perdido. |
 
 #### Entregas
@@ -336,6 +339,18 @@ CachureoUBB/
 
 ---
 
+### Oficinas (`/api/oficina`)
+
+| Método | Endpoint | Acceso | Descripción |
+|----------|----------|----------|----------|
+| `GET` | `/api/oficina` | Administrador | Listar las oficinas aplicando filtros de búsqueda. |
+| `GET` | `/api/oficina/:id` | Administrador | Obtener el detalle de una oficina específica. |
+| `POST` | `/api/oficina` | Administrador | Crear una nueva oficina, incluyendo su fotografía. |
+| `PUT` | `/api/oficina/:id` | Administrador | Actualizar la información de una oficina existente, incluyendo su fotografía. |
+| `DELETE` | `/api/oficina/:id` | Administrador | Eliminar una oficina. |
+
+---
+
 ### Roles de acceso utilizados
 
 | Rol | Descripción |
@@ -344,8 +359,6 @@ CachureoUBB/
 | Autenticado | Requiere autenticación (encargado o administrador). |
 | Encargado | Requiere autenticación como encargado de oficina. |
 | Administrador | Requiere autenticación como administrador del sistema. |
-
----
 
 ## Modo de desarrollo
 

@@ -5,7 +5,11 @@ import { limpiar, validar } from '../utils/rut.utils.js';
 const correoContactoSchema = z.string({ error: "El correo debe ser válido" })
   .trim()
   .toLowerCase()
+  .max(255, { error: "El correo debe tener a lo más 255 carácteres" })
   .pipe(z.email({ message: "El correo debe ser válido" }));
+
+// int32 limita al rango de la columna, un numero mas grande haria fallar la consulta
+const idOficinaSchema = z.int32({ error: "Debe seleccionar una oficina" });
 
 export const crearEncargadoOficinaSchema = z.object({
   rut: z.string({error: "El rut no debe estar vacío"})
@@ -17,15 +21,13 @@ export const crearEncargadoOficinaSchema = z.object({
     .min(2, { error: "El nombre debe tener al menos 2 carácteres" })
     .max(150, { error: "El nombre debe tener a lo más 150 carácteres" }),
   correoContacto: correoContactoSchema,
-  idOficina: z
-    .number({ error: "Debe seleccionar una oficina"}).int()
+  idOficina: idOficinaSchema
 });
 
 // edicion completa: solo se pueden modificar el correo de contacto y la oficina
 export const editarEncargadoOficinaSchema = z.object({
   correoContacto: correoContactoSchema,
-  idOficina: z
-    .number({ error: "Debe seleccionar una oficina"}).int()
+  idOficina: idOficinaSchema
 });
 
 // solo se permite habilitar (1) o deshabilitar (3), el estado pendiente (2) lo maneja el sistema
