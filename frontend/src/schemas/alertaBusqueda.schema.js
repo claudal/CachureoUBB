@@ -61,3 +61,15 @@ export const CrearSolicitudDetallesSchema = z.object({
   .min(10, { error: "La indicación debe tener al menos 10 carácteres" })
   .max(500, { error: "La descripción debe tener a lo más 500 carácteres" }),
 });
+
+export const CerrarAlertaBusquedaSchema = z.preprocess(
+  (val) => val ?? {},
+  z.object({
+    motivo: z
+      .string({ error: "El motivo debe ser texto" })
+      .trim()
+      .max(500, { error: "El motivo debe tener a lo más 500 carácteres" })
+      .transform((motivo) => motivo || undefined)
+      .optional()
+  })
+);
