@@ -82,7 +82,6 @@ export default function DialogoEliminarAlerta({ onConfirmar }) {
             id="motivo-eliminar-alerta"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            maxLength={MAXIMO_MOTIVO}
             disabled={enviando}
             placeholder="Por ejemplo: ya encontré mi objeto"
             className="min-h-20"
