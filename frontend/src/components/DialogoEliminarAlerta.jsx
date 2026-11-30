@@ -15,11 +15,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-
-// mismo maximo que el backend (cerrarAlertaBusquedaSchema)
-const MAXIMO_MOTIVO = 500;
 
 /**
  * Boton que abre una confirmacion para eliminar la alerta, con un motivo opcional.
@@ -90,9 +87,6 @@ export default function DialogoEliminarAlerta({ onConfirmar }) {
             placeholder="Por ejemplo: ya encontré mi objeto"
             className="min-h-20"
           />
-          <FieldDescription className="text-right">
-            {motivo.length}/{MAXIMO_MOTIVO}
-          </FieldDescription>
         </Field>
 
         {error && (
