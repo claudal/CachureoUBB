@@ -13,10 +13,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { Controller, useForm } from "react-hook-form";
+import { CerrarAlertaBusquedaSchema } from "../schemas/alertaBusqueda.schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertTitle, Alert, AlertDescription } from "./ui/alert";
 
 /**
  * Boton que abre una confirmacion para eliminar la alerta, con un motivo opcional.
@@ -27,30 +30,33 @@ import { Textarea } from "@/components/ui/textarea";
  */
 export default function DialogoEliminarAlerta({ onConfirmar }) {
   const [abierto, setAbierto] = useState(false);
-  const [motivo, setMotivo] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState(null);
+  const {control,formState, handleSubmit, getValues, setError} = useForm({
+      resolver: zodResolver(CerrarAlertaBusquedaSchema)
+  });
+  const [apiError, setApiError] = useState(null);
 
   function cambiarAbierto(valor) {
     // no se puede cerrar mientras se esta eliminando
-    if (enviando) return;
+    if (formState.isSubmitting) return;
     setAbierto(valor);
     if (valor) {
-      setMotivo("");
-      setError(null);
+      setApiError(null);
     }
   }
 
-  async function confirmar() {
-    setEnviando(true);
-    setError(null);
+  async function confirmar(data) {
+    setApiError(null);
+      console.log("test")
     try {
-      await onConfirmar(motivo);
+      console.log("data:",data)
+      await onConfirmar(data.motivo);
       setAbierto(false);
-    } catch (err) {
-      setError(err.message || "No se pudo eliminar la alerta");
-    } finally {
-      setEnviando(false);
+    } catch(err){
+      err.detalles?.forEach(({ campo, mensaje }) => {
+        if (campo in getValues())
+          setError(campo, { message: mensaje });
+      });
+      setApiError(err.message);
     }
   }
 
@@ -76,28 +82,41 @@ export default function DialogoEliminarAlerta({ onConfirmar }) {
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <Field>
-          <FieldLabel htmlFor="motivo-eliminar-alerta">Motivo (opcional)</FieldLabel>
-          <Textarea
-            id="motivo-eliminar-alerta"
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            disabled={enviando}
-            placeholder="Por ejemplo: ya encontré mi objeto"
-            className="min-h-20"
-          />
-        </Field>
-
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+        <form
+          id="form-eliminarAlerta"
+          onSubmit={handleSubmit(confirmar)}
+          noValidate
+          className="max-h-[70vh] space-y-4 overflow-y-auto p-4 sm:p-1"
+        >
+          {apiError && (
+            <Alert variant="destructive">
+              <AlertTitle>No se pudo eliminar la alerta</AlertTitle>
+              <AlertDescription>{apiError}</AlertDescription>
+            </Alert>
+          )}
+            <Controller
+              name="motivo"
+              control={control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="motivo-eliminar-alerta">Motivo (opcional)</FieldLabel>
+                  <Textarea
+                    {...field}
+                    id="form-eliminarAlerta-motivo"
+                    aria-invalid={fieldState.invalid}
+                    placeholder="Por ejemplo: ya encontré mi objeto"
+                    className="min-h-20"
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+        </form>
 
         <AlertDialogFooter>
-          <AlertDialogCancel variant="outline" disabled={enviando}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={confirmar} disabled={enviando}>
-            {enviando ? "Eliminando..." : "Eliminar"}
+          <AlertDialogCancel variant="outline" disabled={formState.isSubmitting}>Cancelar</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" type="submit" form="form-eliminarAlerta" disabled={formState.isSubmitting}>
+            {formState.isSubmitting ? "Eliminando..." : "Eliminar"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
